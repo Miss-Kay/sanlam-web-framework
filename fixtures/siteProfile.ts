@@ -17,6 +17,8 @@
  * so every class in the markup carries a build hash:
  *
  *     <nav class="sd-header-site-31e5M9p1fn sd-header-site--small-31e5jdbO0e">
+ *     (that is the pre-November-2026 header; the current one is unhashed —
+ *     see SiteProfile.header)
  *     <h6  class="sd-typography-31e5_j7j1D sd-typography--h6-31e5f1Ql78">
  *
  * The `31e5…` suffix is generated at build time. It is stable for as long as
@@ -97,23 +99,25 @@ export interface SiteProfile {
    */
   excludedPaths: RegExp;
   /**
-   * Header hooks. Every one is a hashed-class PREFIX — see cls() above for
-   * why writing the full class name would break on the next deploy.
+   * Header hooks.
+   *
+   * Since the November 2026 redesign the header is the `outline-mega-nav`
+   * component from Sanlam's newer design system, and that system does NOT
+   * hash its class names (`outline-mega-nav__desktop`, `outline-drawer__panel`)
+   * — unlike the `sd-*` library, which still does and still needs cls().
+   * Even so, every hook below prefers a role or an aria-label where the
+   * header offers one, because authored semantics outlive a CSS refactor.
    */
   header: {
-    /** Top utility bar: Personal / Business / Corporate, and the country picker. */
+    /** Top utility bar: Personal / Business / Corporate. */
     utilityNav: string;
-    /** The product pillar bar: Insure / Retire / Invest / Plan / Credit / … */
+    /** The product pillar tablist: Money / Insure / Invest / Plan / Rewards. */
     pillarNav: string;
-    /** The drawer the hamburger opens — a separate tree, not a restyle. */
+    /** The open flyout under a pillar — where its role="menuitem" rows live. */
+    flyout: string;
+    /** The mobile drawer the hamburger opens. */
     mobileNav: string;
-    /**
-     * The hamburger itself.
-     *
-     * It is a `<label>`, not a button — see HeaderNav.openMobileMenu() for
-     * what that costs — so it cannot be found by role, and a class prefix is
-     * the only handle it offers.
-     */
+    /** The hamburger: a real <button> with an aria-label since the redesign. */
     mobileMenuToggle: string;
   };
   /** The content region below the header — everything the customer reads. */
@@ -199,10 +203,14 @@ export const sanlamOnlineZA: SiteProfile = {
   excludedHosts: ['login.sanlamonline.co.za'],
   excludedPaths: /^\/(auth|servicing|logout|reset-password|_next)(\/|$)/i,
   header: {
-    utilityNav: cls('sd-header-main'),
-    pillarNav: cls('sd-header-site'),
-    mobileNav: cls('sd-mobile-menu'),
-    mobileMenuToggle: cls('sd-header-site-mobile__menu-toggle__menu-icon'),
+    utilityNav: '.outline-mega-nav__section-bar',
+    pillarNav: '.outline-mega-nav__desktop [role="tablist"]',
+    // The flyout is a sibling panel of the bar inside the header, not the
+    // Radix tabpanel (that stays empty), so its rows are found by scoping
+    // to the header and asking for role="menuitem".
+    flyout: 'header.outline-mega-nav',
+    mobileNav: '[role="dialog"][aria-label="Drawer"]',
+    mobileMenuToggle: 'button[aria-label="Open navigation menu"]',
   },
   contentRoot: 'main',
   // No banner is served — see SiteProfile.consentBanner.

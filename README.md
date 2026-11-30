@@ -70,33 +70,46 @@ on the root page — the same component on `/personal/insurance` would point at
 client-side, so it is not in the served HTML at all: an HTML-only crawler
 cannot see this link, let alone that it is dead.
 
-### Accessibility defects (`@known-defect`)
+### Accessibility defects — fixed by Sanlam's November 2026 header redesign
 
-- **Invest, Wealth and Rewards are not links.** Each is a bare `<h6>` inside a
-  container with `tabindex="0"` and no role. They *are* tab stops — but
-  pressing Enter or Space does nothing, while a mouse hover opens the flyout.
-  Focusable but not operable, and announced to a screen reader as a tab stop
-  that is neither link nor button.
-- **The mobile hamburger cannot be operated by keyboard at all.** It is a
-  `<label for="menu-toggle">` bound to an `<input type="checkbox">` whose
-  computed style is `display: none` — out of the tab order and out of the
-  accessibility tree. On a phone that control is the only route to the site's
-  navigation, so this is strictly worse than the desktop defect.
-- **Duplicate element ids.** `menu-toggle` and `right-drawer-toggle` are each
-  declared twice. `label[for]` binds to the first match, so a toggle may be
-  wired to a different element than the author intended.
+The old header carried three defects this suite quarantined as
+`@known-defect`, asserted **inverted** so they would fail the day Sanlam fixed
+them. Sanlam replaced the whole header in late November 2026, and the
+scheduled run on 28 November duly went red to say so:
 
-These are asserted **inverted** on purpose: they pass while the defect is
-present and fail once Sanlam ships a fix, at which point the test says so and
-asks to be deleted. Each also asserts the pointer path still works, so a
-genuine break still fails loudly.
+- **Invest, Wealth and Rewards were bare `<h6>`s** — tab stops that Enter and
+  Space could not open, while a mouse hover could. The new pillars (Money /
+  Insure / Invest / Plan / Rewards) are a real `role="tablist"` and open from
+  the keyboard.
+- **The mobile hamburger could not be operated by keyboard at all** — a
+  `<label>` over a `display: none` checkbox. It is now a `<button>` with an
+  aria-label, and Enter opens the drawer.
+- **Duplicate element ids** (`menu-toggle`, `right-drawer-toggle`) went with
+  the checkbox hack.
+
+The first two are now **positive regression guards** (`@nav`): every pillar
+must open from the keyboard, and so must the hamburger. The third was
+retired, as there are no such controls left to check.
+
+### What the redesign made worse for this suite
+
+Every item in the new flyouts is a `<div role="menuitem">` that navigates by
+script, with **no href**. The link check only sees `a[href]`, so it can no
+longer see any product journey in the header; each page dropped from
+80–350 collected anchors to about 55. `tests/nav-reachability.spec.ts` now
+covers those journeys instead. It clicks every flyout item and asserts the
+destination recorded in `fixtures/testData.ts` → `headerPillars`. Unlike an
+anchor, a script-driven menu item cannot be middle-clicked into a new tab or
+discovered by a crawler. That is worth raising with Sanlam, though this
+suite does not fail on it.
 
 ## Things about this site that will bite you
 
 Every one of these cost a debugging session. They are commented at the place
 in the code that deals with them; this is the index.
 
-- **Class names carry a build hash.** `sd-header-site-31e5M9p1fn` is stable
+- **Class names carry a build hash** (the `sd-*` library; the new
+  `outline-*` header components do not). `sd-header-site-31e5M9p1fn` was stable
   for one deployment and gone the next, and there is more than one hash
   namespace (`31e5…` for the header, `91a4…` for the button library). Some
   components are styled-components with no readable prefix at all
