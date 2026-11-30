@@ -1,18 +1,27 @@
 import { expect, test } from '@playwright/test';
 import { HeaderNav } from '../pages/HeaderNav';
 import { site } from '../fixtures/siteProfile';
-import { headerPillars } from '../fixtures/testData';
+import { headerPillars, headerShortcuts } from '../fixtures/testData';
 
 /**
  * MOBILE MENU REACHABILITY — Sanlam Online
  *
- * At the phone breakpoint the entire product nav collapses behind one
- * hamburger. Nothing in the header bar is visible until it is opened, so on
- * mobile this control is the only door to the site's navigation — every
- * link the link-integrity suite proves healthy sits behind it.
+ * At the phone breakpoint the whole product nav collapses behind one
+ * hamburger, so on mobile it is the only door to the site's navigation.
  *
- * That makes it worth its own spec. It also turns out to be built the same
- * way as the desktop pillars: out of elements that are not controls.
+ * Rewritten for the November 2026 header redesign. Two tests in the old
+ * version of this spec were @known-defect characterisations, asserted
+ * INVERTED so they would fail once Sanlam fixed the defect — and the
+ * redesign fixed both, which is how the scheduled run on 28 November
+ * announced it:
+ *
+ *   - "the hamburger is still not keyboard operable": it was a `<label>`
+ *     over a display:none checkbox. It is now a real `<button>` with an
+ *     aria-label, and Enter opens the drawer. Converted below into a
+ *     positive regression guard.
+ *   - "the header does not duplicate the ids of its own controls": the
+ *     duplicated `menu-toggle` / `right-drawer-toggle` ids went with the
+ *     checkbox hack. Retired — there are no such controls left to check.
  */
 test.describe(`${site.name} — mobile menu`, () => {
   test.beforeEach(async ({ page }) => {
@@ -25,13 +34,9 @@ test.describe(`${site.name} — mobile menu`, () => {
   });
 
   /**
-   * The control that matters most: tapping the hamburger opens the drawer
-   * and the drawer really is on screen.
-   *
-   * toBeInViewport, not toBeVisible. The drawer is translated off-screen
-   * when closed rather than unmounted, so its links keep a non-zero bounding
-   * box the whole time and every ordinary visibility check answers "yes"
-   * while the customer can see nothing. Position is the only honest signal.
+   * Tapping the hamburger opens the drawer, and the drawer really is on
+   * screen — toBeInViewport, not toBeVisible, because an off-canvas drawer
+   * can be "visible" while translated out of view.
    */
   test('the hamburger opens the navigation drawer @nav @smoke', async ({ page }) => {
     const header = new HeaderNav(page);
@@ -39,89 +44,39 @@ test.describe(`${site.name} — mobile menu`, () => {
     await expect(drawer).toBeInViewport({ timeout: 10_000 });
   });
 
-  /**
-   * Every pillar is present in the drawer — including the three that are not
-   * links on the desktop bar.
-   */
+  /** Every pillar, plus Claim and Help, is a row in the open drawer. */
   test('every product pillar is listed in the drawer @nav @smoke', async ({ page }) => {
     const header = new HeaderNav(page);
     await header.openMobileMenu();
 
-    // Collected and asserted once, rather than failing on the first gap, so
-    // the report names every pillar that is missing instead of only the
-    // earliest one alphabetically.
+    // Collected and asserted once, so the report names every missing row.
     const missing: string[] = [];
-    for (const pillar of headerPillars) {
-      if (!(await header.drawerPillar(pillar.label))) missing.push(pillar.label);
+    for (const label of [...headerPillars, ...headerShortcuts].map(entry => entry.label)) {
+      if (!(await header.drawerPillar(label))) missing.push(label);
     }
 
     expect(
       missing,
-      `${missing.length} pillar(s) are not on screen in the mobile drawer — on a phone `
+      `${missing.length} row(s) are not on screen in the mobile drawer — on a phone `
         + `those have no entry point at all: ${missing.join(', ')}`,
     ).toEqual([]);
   });
 
   /**
-   * CHARACTERISATION TEST — quarantining a live accessibility defect.
+   * REGRESSION GUARD — formerly a quarantined defect.
    *
-   * The hamburger is a CSS checkbox-hack menu: a `<label for="menu-toggle">`
-   * bound to an `<input type="checkbox" id="menu-toggle">` whose computed
-   * style is `display: none`. A display:none input is out of the tab order
-   * and out of the accessibility tree, so there is no key a customer can
-   * press to open this menu — and on a phone it is the only route to the
-   * site's navigation.
-   *
-   * This is the same shape as the desktop pillar defect and strictly worse
-   * in consequence: on the desktop bar a keyboard user loses three pillars,
-   * here they lose all eight.
-   *
-   * Quarantined rather than left red, per the group's convention, and
-   * asserted INVERTED on purpose: it passes while the defect is present and
-   * fails once Sanlam ships a fix, at which point this test should be
-   * deleted. The pointer path is asserted separately above, so a genuine
-   * break of the menu still fails loudly.
+   * Focus the hamburger and press Enter: the drawer must come on screen.
+   * Before the redesign no key could open this menu at all, and on a phone
+   * it is the only route to every product. Now that it works, this keeps it
+   * working.
    */
-  test('the hamburger is still not keyboard operable @nav @known-defect', async ({ page }) => {
+  test('the hamburger opens from the keyboard @nav', async ({ page }) => {
     const header = new HeaderNav(page);
-
+    const drawer = await header.openMobileMenuWithKeyboard();
     expect(
-      await header.mobileMenuIsKeyboardOperable(),
-      'the mobile menu toggle is now keyboard operable — the accessibility defect '
-        + 'appears to be FIXED. Delete this test.',
-    ).toBe(false);
-  });
-
-  /**
-   * Duplicate ids on the header's own controls.
-   *
-   * `label[for]` binds to the FIRST element with a matching id, so a
-   * duplicated id on a toggle means the label may be driving a different
-   * element than the one the author intended. Both `menu-toggle` and
-   * `right-drawer-toggle` are declared twice on this page.
-   *
-   * Reported as a soft assertion: it is invalid markup that happens to work
-   * today, so it should be visible in every report without failing a run on
-   * its own.
-   */
-  test('the header does not duplicate the ids of its own controls @nav @known-defect', async ({ page }) => {
-    const header = new HeaderNav(page);
-    const duplicates = await header.duplicateElementIds();
-
-    await test.info().attach('duplicate-element-ids.md', {
-      body:
-        `# Duplicate element ids (${duplicates.length})\n\n`
-        + (duplicates.length === 0
-          ? 'Every id on the page is unique.\n'
-          : duplicates.map(entry => `- ${entry}`).join('\n') + '\n'),
-      contentType: 'text/markdown',
-    });
-
-    expect
-      .soft(
-        duplicates.filter(entry => /^(menu-toggle|right-drawer-toggle)\b/.test(entry)),
-        'the header toggles no longer duplicate their ids — tidy this test up',
-      )
-      .not.toHaveLength(0);
+      drawer,
+      'focusing the hamburger and pressing Enter did not open the drawer — keyboard users '
+        + 'have lost the whole mobile nav again (the pre-November-2026 header had this defect)',
+    ).not.toBeNull();
   });
 });

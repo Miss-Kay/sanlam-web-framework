@@ -1,7 +1,7 @@
 {
   "page": "https://www.sanlamonline.co.za/personal/retirement",
-  "capturedAt": "2026-09-10",
-  "linkCount": 125,
+  "capturedAt": "2026-11-28",
+  "linkCount": 54,
   "links": [
     {
       "key": "https://alphsz.com/",
@@ -14,10 +14,6 @@
     {
       "key": "https://ke.sanlamallianz.com/",
       "text": "Sanlam Kenya"
-    },
-    {
-      "key": "https://prosperoinvest.com/",
-      "text": "Global Investment Solutions"
     },
     {
       "key": "https://rw.sanlamallianz.com/",
@@ -104,6 +100,10 @@
       "text": "Leadership"
     },
     {
+      "key": "https://www.sanlam.com/pdf/conflicts-of-interests/25.pdf",
+      "text": "Conflict of Interest management Policies in terms of Pension Funds Act"
+    },
+    {
       "key": "https://www.sanlam.com/principles-and-practices-of-financial-management",
       "text": "Principles and practices of financial management (PPFM)"
     },
@@ -128,20 +128,8 @@
       "text": "B-BBEE Certificate"
     },
     {
-      "key": "https://www.sanlaminvestments.co.za/individual-investor/unit-vs-tax-free",
-      "text": "Unit trusts"
-    },
-    {
-      "key": "https://www.sanlaminvestments.co.za/individual-investors",
-      "text": "Investing for growth"
-    },
-    {
       "key": "https://www.sanlaminvestments.co.za/sami",
       "text": "Sanlam Asset Management Ireland"
-    },
-    {
-      "key": "https://www.sanlaminvestments.co.za/solutions",
-      "text": "International investments"
     },
     {
       "key": "https://www.sanlaminvestments.com/",
@@ -152,12 +140,8 @@
       "text": "Sanlam UK"
     },
     {
-      "key": "https://www.sanlamonline.co.za/",
-      "text": "Personal"
-    },
-    {
       "key": "https://www.sanlamonline.co.za/about-us",
-      "text": "About"
+      "text": "Our strategy"
     },
     {
       "key": "https://www.sanlamonline.co.za/about-us/sponsorships",
@@ -168,124 +152,12 @@
       "text": "Sanlam BlueStar"
     },
     {
-      "key": "https://www.sanlamonline.co.za/business",
-      "text": "Business"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/business/business-assurance",
-      "text": "Business assurance"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/business/commercial-insurance",
-      "text": "Commercial insurance"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/business/msme",
-      "text": "MSME development"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/business/multidata",
-      "text": "Multi data"
-    },
-    {
       "key": "https://www.sanlamonline.co.za/careers",
       "text": "Careers"
     },
     {
-      "key": "https://www.sanlamonline.co.za/corporate",
-      "text": "Corporate"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/corporate/beneficiary",
-      "text": "Beneficiaries"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/corporate/complaints-process",
-      "text": "Complaints process"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/corporate/consulting-and-advice",
-      "text": "Consulting and advice"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/corporate/employer",
-      "text": "Employers"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/corporate/group-risk",
-      "text": "Group Risk"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/corporate/group-risk/forms",
-      "text": "Group Risk Forms"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/corporate/health-solutions",
-      "text": "About Health Solutions"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/corporate/intermediary",
-      "text": "Intermediaries"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/corporate/investments",
-      "text": "Securing your tomorrow"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/corporate/member",
-      "text": "Retirement fund members"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/corporate/retirement",
-      "text": "Retirement"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/corporate/retirement/easy-retirement-plan",
-      "text": "Sanlam Easy Retirement Plan"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/corporate/retirement/forms",
-      "text": "Forms"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/corporate/trustee",
-      "text": "Trustees"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/corporate/umbrella-fund",
-      "text": "Sanlam Umbrella Fund"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/corporate/umbrella-fund/fund-investment-strategies",
-      "text": "Umbrella Fund Investment Strategies"
-    },
-    {
       "key": "https://www.sanlamonline.co.za/corporate/work-with-sanlam",
       "text": "Work with Sanlam"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/factsheetcentre/location",
-      "text": "Fund fact sheets"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/financial-check/landing",
-      "text": "Financial Check"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/financialplanning",
-      "text": "Plan"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/financialplanning/wills-trusts-and-estates",
-      "text": "Wills, trusts and estates"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/help",
-      "text": "Help"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/help/claims",
-      "text": "Claims"
     },
     {
       "key": "https://www.sanlamonline.co.za/help/claims/death-cover",
@@ -320,20 +192,8 @@
       "text": "Sickness Benefit"
     },
     {
-      "key": "https://www.sanlamonline.co.za/help/contact-us",
-      "text": "Contact"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/investment/daily-prices-and-fund-values",
-      "text": "Daily prices and fund values"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/investment/education-planning",
-      "text": "Education planning"
-    },
-    {
       "key": "https://www.sanlamonline.co.za/knowledge-hub",
-      "text": "Media"
+      "text": "Media center"
     },
     {
       "key": "https://www.sanlamonline.co.za/knowledge-hub/understanding-the-move-from-jibar-to-zaronia",
@@ -346,150 +206,6 @@
     {
       "key": "https://www.sanlamonline.co.za/legal/plan-description",
       "text": "Plan description"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/credit-solutions",
-      "text": "Credit"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/credit-solutions/credit-profile",
-      "text": "Credit score"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/credit-solutions/home-loans",
-      "text": "Home loans"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/credit-solutions/personal-loans",
-      "text": "Personal loans"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/get-advice",
-      "text": "Get advice"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/health-solutions",
-      "text": "Health solutions"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/insurance",
-      "text": "Insure"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/insurance/cancer-protection",
-      "text": "Cancer cover"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/insurance/credit-life-cover",
-      "text": "Credit life cover"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/insurance/disability-cover",
-      "text": "Disability cover"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/insurance/funeral-plans",
-      "text": "Funeral plans"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/insurance/income-protection",
-      "text": "Income protection"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/insurance/life-insurance",
-      "text": "Life insurance"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/insurance/severe-illness",
-      "text": "Severe illness"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/insurance/wealth-bonus",
-      "text": "Wealth Bonus"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/investment",
-      "text": "About investment"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/investment/tax-free-savings",
-      "text": "Tax-free savings"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/retirement",
-      "text": "Retire"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/retirement/preparing-to-retire",
-      "text": "Preparing for retirement"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/retirement/retirement-annuity",
-      "text": "Retirement annuity"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/retirement/retirement-preservation",
-      "text": "Retirement preservation"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/retirement/saving-for-retirement",
-      "text": "Saving for retirement"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/sanlam-reality-programme",
-      "text": "Sanlam Reality programme"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/personal/tools-and-calculators",
-      "text": "Tools and calculators"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/retirement/two-pot-retirement",
-      "text": "Two-pot retirement"
-    },
-    {
-      "key": "https://www.sanlamonline.co.za/stay-safe-online",
-      "text": "Report fraud"
-    },
-    {
-      "key": "https://www.sfpadvice.co.za/sfp/clients/business-financial-planning",
-      "text": "Business Owners"
-    },
-    {
-      "key": "https://www.sfpadvice.co.za/sfp/clients/financial-planning",
-      "text": "Financial Planning"
-    },
-    {
-      "key": "https://www.sfpadvice.co.za/sfp/clients/fund-factsheets",
-      "text": "Fund Fact Sheets"
-    },
-    {
-      "key": "https://www.sfpadvice.co.za/sfp/clients/healthcare-benefits",
-      "text": "Healthcare Benefits"
-    },
-    {
-      "key": "https://www.sfpadvice.co.za/sfp/clients/investment-planning-and-solutions",
-      "text": "Investment Planning and Solutions"
-    },
-    {
-      "key": "https://www.sfpadvice.co.za/sfp/clients/life-cover",
-      "text": "Life Cover"
-    },
-    {
-      "key": "https://www.sfpadvice.co.za/sfp/clients/ready-to-retire",
-      "text": "I'm Ready to Retire"
-    },
-    {
-      "key": "https://www.sfpadvice.co.za/sfp/clients/saving-for-retirement",
-      "text": "Saving for Retirement"
-    },
-    {
-      "key": "https://www.sfpadvice.co.za/sfp/clients/short-term-insurance",
-      "text": "Short-term Insurance"
-    },
-    {
-      "key": "https://www.sfpadvice.co.za/sfp/clients/wills-and-trusts",
-      "text": "Wills and Trusts"
     },
     {
       "key": "https://www.tiktok.com/@sanlam_group",

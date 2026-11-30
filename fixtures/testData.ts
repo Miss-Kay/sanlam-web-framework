@@ -22,69 +22,156 @@ export interface ScanTarget {
 /**
  * The pages the link check covers.
  *
- * These are the six entry points a personal customer actually starts from:
- * the home page plus every pillar in the header bar that is a real link.
- * Together they are the whole top of the funnel.
+ * The home page plus five section landing pages a personal customer starts
+ * from. They were chosen when each was a pillar in the old header; since the
+ * November 2026 redesign they are reached through the flyouts instead (see
+ * headerPillars), but every one is still live and still a top-of-funnel page.
  *
- * They share a header and footer, so their link sets overlap heavily — the
- * mega-menu alone is over 250 anchors and is rendered into every page. The
+ * They share a footer, so their link sets overlap. (The old header's
+ * mega-menu was 250+ anchors on every page; the new one has no anchors at
+ * all, which is why the per-page counts dropped — see headerPillars.) The
  * spec therefore collects per page but resolves the UNION once, so a link in
  * the shared nav is fetched a single time no matter how many pages carry it.
  * Checking per page instead would multiply every third-party request by six
  * and make a link check look like a small denial-of-service attempt.
  */
+// Floors re-measured 28 November 2026 after the header redesign: every
+// page now collects 54–64 anchors (it was 80–350), because the new mega-menu
+// has none — its items are role="menuitem" divs (see headerPillars). 40 sits
+// under all six with room for footer churn and still catches a blank shell.
 export const scanTargets: ScanTarget[] = [
-  { label: 'Home',    path: '/',                          baseline: 'home-links.baseline.json',    minLinks: 80 },
-  { label: 'Insure',  path: '/personal/insurance',        baseline: 'insure-links.baseline.json',  minLinks: 60 },
-  { label: 'Retire',  path: '/personal/retirement',       baseline: 'retire-links.baseline.json',  minLinks: 60 },
-  { label: 'Plan',    path: '/financialplanning',         baseline: 'plan-links.baseline.json',    minLinks: 60 },
-  { label: 'Credit',  path: '/personal/credit-solutions', baseline: 'credit-links.baseline.json',  minLinks: 60 },
-  { label: 'Help',    path: '/help',                      baseline: 'help-links.baseline.json',    minLinks: 60 },
+  { label: 'Home',    path: '/',                          baseline: 'home-links.baseline.json',    minLinks: 40 },
+  { label: 'Insure',  path: '/personal/insurance',        baseline: 'insure-links.baseline.json',  minLinks: 40 },
+  { label: 'Retire',  path: '/personal/retirement',       baseline: 'retire-links.baseline.json',  minLinks: 40 },
+  { label: 'Plan',    path: '/financialplanning',         baseline: 'plan-links.baseline.json',    minLinks: 40 },
+  { label: 'Credit',  path: '/personal/credit-solutions', baseline: 'credit-links.baseline.json',  minLinks: 40 },
+  { label: 'Help',    path: '/help',                      baseline: 'help-links.baseline.json',    minLinks: 40 },
 ];
 
 /**
- * The product pillars in the header bar, as a customer reads them.
+ * One entry in a pillar's flyout.
  *
- * `href` is null for a pillar that is NOT a link. That is not a gap in this
- * table — it is the finding the nav-reachability spec exists to pin down.
- *
- * Insure, Retire, Plan, Credit and Help are anchors with real destinations.
- * Invest, Wealth and Rewards are not. Each is a bare `<h6>`:
- *
- *     <div class="sd-header-item__title-container-…" tabindex="0">
- *       <div class="sd-header-item__title-wrapper-…" tabindex="-1">
- *         <div class="sd-linker-… sd-header-item__title-…">
- *           <h6 class="sd-typography-…">Invest</h6>
- *
- * Be precise about what is wrong with that, because the obvious reading is
- * wrong. These pillars ARE focusable: the container carries tabindex="0", so
- * a keyboard user tabbing the header does land on them. What they cannot do
- * is open them. Measured on the live page: focus the container and press
- * Enter, then Space, and the number of visible links on the page does not
- * move (98 → 98 → 98); hover the same element with a real mouse and the
- * flyout mounts its category links (98 → 106).
- *
- * So the defect is "focusable but not operable", not "invisible to the
- * keyboard" — and there is no role on the focusable element either, so a
- * screen reader announces a tab stop that is neither link nor button. Three
- * of the eight pillars are reachable by pointer only.
- *
- * For automation the consequence is blunter: `getByRole('link', { name:
- * 'Invest' })` matches nothing at all.
- *
- * Their flyout children ARE anchors and are in the DOM at first paint, so
- * the link check still covers the destinations underneath them. What is lost
- * is the pillar itself.
+ * `destination` is a PATH for an item that stays on sanlamonline.co.za and
+ * navigates the current tab, and an absolute URL for one that opens another
+ * Sanlam site in a new tab (`newTab: true`).
  */
-export const headerPillars: { label: string; href: string | null }[] = [
-  { label: 'Insure',  href: '/personal/insurance' },
-  { label: 'Retire',  href: '/personal/retirement' },
-  { label: 'Invest',  href: null },
-  { label: 'Plan',    href: '/financialplanning' },
-  { label: 'Credit',  href: '/personal/credit-solutions' },
-  { label: 'Wealth',  href: null },
-  { label: 'Rewards', href: null },
-  { label: 'Help',    href: '/help' },
+export interface NavItem {
+  label: string;
+  destination: string;
+  newTab?: boolean;
+}
+
+export interface NavPillar {
+  label: string;
+  items: NavItem[];
+}
+
+/**
+ * The header's product pillars and every item in their flyouts, as measured
+ * on the live site on 28 November 2026 by clicking each item with a real
+ * pointer and recording where it landed.
+ *
+ * THIS TABLE WAS REWRITTEN FOR SANLAM'S NOVEMBER 2026 HEADER REDESIGN. The
+ * old `sd-header-site` bar — Insure / Retire / Invest / Plan / Credit /
+ * Wealth / Rewards / Help, five of them anchors and three bare `<h6>`s that
+ * only a mouse could open — is gone. The new `outline-mega-nav` header is
+ * built quite differently, and the differences decide how it is tested:
+ *
+ *  - The pillars are Money / Insure / Invest / Plan / Rewards, and they are
+ *    a Radix tablist: real `role="tab"` buttons with roving focus. They open
+ *    with Enter as well as with a click. The old "focusable but not
+ *    operable" accessibility defect went away with the old header, and the
+ *    @known-defect test that quarantined it was retired with it.
+ *
+ *  - Retire, Credit and Wealth are no longer pillars. Their destinations
+ *    moved INTO the flyouts (Retirement annuity, Credit solutions, Sanlam
+ *    Private Wealth…). Claim and Help became plain buttons at the right of
+ *    the bar — see headerShortcuts.
+ *
+ *  - Every flyout item is a `<div role="menuitem">` that navigates with
+ *    script. NONE of them is an anchor and none has an href. That is the
+ *    single most important fact about this header for this suite: the link
+ *    check only ever sees `a[href]`, so the entire product nav is now
+ *    invisible to it. The home page went from 80+ anchors to under 60 for
+ *    exactly that reason. This table, and the nav-reachability spec that
+ *    walks it, are what cover those journeys now.
+ *
+ * Items appear under more than one pillar on purpose (Two-pot under Invest
+ * and Plan, Credit score under Money and Plan); each copy is a separate
+ * control and each is checked.
+ */
+export const headerPillars: NavPillar[] = [
+  {
+    label: 'Money',
+    items: [
+      { label: 'GoTyme Bank accounts',     destination: '/money/bank-accounts' },
+      { label: 'Personal loan',            destination: '/personal/credit-solutions/personal-loans' },
+      { label: 'Home loan',                destination: '/personal/credit-solutions/home-loans' },
+      { label: 'Credit solutions',         destination: '/personal/credit-solutions' },
+      { label: 'Credit score',             destination: '/personal/credit-solutions/credit-profile' },
+      { label: 'Find a financial adviser', destination: '/personal/get-advice' },
+    ],
+  },
+  {
+    label: 'Insure',
+    items: [
+      { label: 'Life cover',        destination: '/personal/insurance/life-insurance' },
+      { label: 'Funeral cover',     destination: '/personal/insurance/funeral-plans' },
+      { label: 'Disability cover',  destination: '/personal/insurance/disability-cover' },
+      { label: 'Cancer cover',      destination: '/personal/insurance/cancer-protection' },
+      { label: 'Severe illness',    destination: '/personal/insurance/severe-illness' },
+      { label: 'Medical aid',       destination: '/personal/health-solutions' },
+      { label: 'Gap cover',         destination: '/personal/health-solutions/gap-cover' },
+      { label: 'Primary Care',      destination: '/personal/health-solutions/retail-primary-care' },
+      { label: 'Income protection', destination: '/personal/insurance/income-protection' },
+    ],
+  },
+  {
+    label: 'Invest',
+    items: [
+      { label: 'Tax-free investments',         destination: '/personal/investment/tax-free-savings' },
+      { label: 'Unit trusts',                  destination: 'https://www.sanlaminvestments.co.za/individual-investor/unit-vs-tax-free', newTab: true },
+      { label: 'Daily prices and fund values', destination: '/investment/daily-prices-and-fund-values' },
+      { label: 'Fund fact sheets',             destination: '/factsheetcentre/location' },
+      { label: 'Retirement annuity',           destination: '/personal/retirement/retirement-annuity' },
+      { label: 'Preservation fund',            destination: '/personal/retirement/retirement-preservation' },
+      { label: 'Retirement income',            destination: '/personal/retirement/preparing-to-retire' },
+      { label: 'Corporate benefits',           destination: '/corporate/member' },
+      { label: 'Two-pot',                      destination: '/retirement/two-pot-retirement' },
+      { label: 'Sanlam Investments',           destination: 'https://www.sanlaminvestments.co.za/individual-investors', newTab: true },
+      { label: 'Glacier',                      destination: 'https://www.glacieronline.co.za/', newTab: true },
+      { label: 'Sanlam Private Wealth',        destination: 'https://sanlamprivatewealth.sanlam.com/', newTab: true },
+    ],
+  },
+  {
+    label: 'Plan',
+    items: [
+      { label: 'Wills',                 destination: '/financialplanning/wills-trusts-estates/wills' },
+      { label: 'Trusts',                destination: '/financialplanning/wills-trusts-estates/trusts' },
+      { label: 'Estates',               destination: '/financialplanning/wills-trusts-estates/estate-administration' },
+      { label: 'Saving for retirement', destination: '/personal/retirement/saving-for-retirement' },
+      { label: 'Preparing to retire',   destination: '/personal/retirement/preparing-to-retire' },
+      { label: 'Two-pot',               destination: '/retirement/two-pot-retirement' },
+      { label: 'Education savings',     destination: '/investment/education-planning' },
+      { label: 'Financial check',       destination: '/financial-check/landing' },
+      { label: 'Credit score',          destination: '/personal/credit-solutions/credit-profile' },
+      { label: 'Financial advice',      destination: '/personal/get-advice' },
+      { label: 'Tools and calculators', destination: '/personal/tools-and-calculators' },
+    ],
+  },
+  {
+    label: 'Rewards',
+    items: [
+      { label: 'Wealth Bonus',   destination: '/personal/insurance/wealth-bonus' },
+      { label: 'Sanlam Reality', destination: '/personal/sanlam-reality-programme' },
+    ],
+  },
+];
+
+/** The two plain buttons at the right of the bar, beside "Log in". */
+export const headerShortcuts: NavItem[] = [
+  { label: 'Claim', destination: '/help/claims' },
+  { label: 'Help',  destination: '/help' },
 ];
 
 /**

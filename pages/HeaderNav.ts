@@ -1,320 +1,258 @@
 import { Locator } from '@playwright/test';
 import { BasePage } from './BasePage';
 import { site } from '../fixtures/siteProfile';
+import { NavItem } from '../fixtures/testData';
 import { firstInViewport, firstVisible } from '../utils/selfHealing';
 
 /**
- * The site header: the utility bar, the product pillar bar and the mobile
- * drawer.
+ * The site header: the product pillar tablist, its flyouts, the Claim / Help
+ * shortcuts, and the mobile drawer.
  *
- * Two things about this header shape every locator in the class.
+ * Rewritten for Sanlam's November 2026 header redesign (`outline-mega-nav`).
+ * See headerPillars in fixtures/testData.ts for what changed and why it
+ * matters. The short version, as it bears on the locators below:
  *
- * 1. EVERY NAV LINK IS RENDERED TWICE. The desktop bar and the mobile drawer
- *    are both in the DOM at all times, on every breakpoint, with the copy
- *    that is not in use sitting at zero height rather than being unmounted.
- *    So `page.getByRole('link', { name: 'Insure' })` matches two elements,
- *    and `.first()` is a coin flip that lands on the invisible one often
- *    enough to matter. Everything below resolves the first VISIBLE match.
+ * 1. PILLARS ARE TABS. `getByRole('tab', { name })` — a real role, so no
+ *    hashed classes and no `<h6>` text matching.
  *
- * 2. THE CLASS NAMES CARRY A BUILD HASH. `sd-header-site-31e5M9p1fn` is
- *    stable for one deployment and gone the next. Only the prefix is
- *    matched, via cls() in the site profile.
+ * 2. FLYOUT ITEMS ARE `role="menuitem"` DIVS WITH NO HREF. There is nothing
+ *    to read a destination from. The only way to know where an item goes is
+ *    to click it and see where the browser lands, so that is what
+ *    followItem() does.
+ *
+ * 3. BOTH COPIES OF THE NAV ARE STILL IN THE DOM. The desktop bar and the
+ *    drawer each carry a "Money", an "Insure"… so every lookup is scoped
+ *    (bar, flyout or drawer) and resolved to the copy a customer can see.
  */
 export class HeaderNav extends BasePage {
-  /** The product pillar bar: Insure / Retire / Invest / Plan / Credit / … */
+  /** The product pillar tablist: Money / Insure / Invest / Plan / Rewards. */
   get pillarBar(): Locator {
     return this.page.locator(site.header.pillarNav).first();
   }
 
-  /** The top utility bar: Personal / Business / Corporate, country picker. */
-  get utilityBar(): Locator {
-    return this.page.locator(site.header.utilityNav).first();
+  /** A pillar's tab in the desktop bar. */
+  pillarTab(label: string): Locator {
+    return this.pillarBar.getByRole('tab', { name: label, exact: true });
   }
 
-  /**
-   * The visible anchor for a pillar, or null when that pillar is not a link.
-   *
-   * Exact text matching is deliberate. The mega-menu under "Insure" contains
-   * "About insurance", "Life insurance", "Disability cover" and a dozen more
-   * — a substring match on "Insure" pulls in half of them, and the first one
-   * in DOM order is not the pillar.
-   */
-  async pillarLink(label: string): Promise<Locator | null> {
-    const anchors = this.page.getByRole('link', { name: label, exact: true });
-    return firstVisible(this.page, anchors, 5000);
-  }
-
-  /**
-   * The pillar as the customer sees it, link or not.
-   *
-   * Three of the eight pillars — Invest, Wealth and Rewards — are not links.
-   * Each is a bare `<h6>` inside `div[class*="sd-linker"]` with no href, no
-   * role, no tabindex and nothing focusable wrapping it, so it can only be
-   * reached with a mouse. This method finds them the only way they can be
-   * found: by their text and their heading level.
-   *
-   * It exists so the nav-reachability spec can state that distinction as a
-   * fact about the page rather than quietly skipping the three pillars that
-   * do not fit the pattern.
-   */
-  async pillarHeading(label: string): Promise<Locator | null> {
-    const headings = this.page
-      .locator(`${site.header.pillarNav} h6`)
-      .filter({ hasText: new RegExp(`^\\s*${escapeRegExp(label)}\\s*$`) });
-    return firstVisible(this.page, headings, 5000);
-  }
-
-  /**
-   * True when a keyboard user can put focus on this pillar at all.
-   *
-   * The walk up the tree is BOUNDED, and that is the whole point. An earlier
-   * version used a bare `element.closest('… [tabindex] …')`, which walks all
-   * the way to the document root and cheerfully matched some unrelated
-   * react-aria wrapper hundreds of nodes up — so every pillar reported as
-   * focusable and the check proved nothing. It stops at the header item.
-   *
-   * `tabindex="-1"` deliberately does NOT count. It makes an element
-   * focusable by script, not reachable by tabbing, and the question here is
-   * whether a person with a keyboard can get to it. That distinction matters
-   * on this header, because the pillar's own wrapper is tabindex="-1" and
-   * only its parent container is tabindex="0".
-   */
-  async pillarIsFocusable(label: string): Promise<boolean> {
-    const link = await this.pillarLink(label);
-    if (link) return true;
-
-    const heading = await this.pillarHeading(label);
-    if (!heading) return false;
-
-    return heading.evaluate(element => {
-      const tabbable = (el: Element): boolean => {
-        if (el.matches('a[href], button')) return true;
-        const index = el.getAttribute('tabindex');
-        return index !== null && Number(index) >= 0;
-      };
-      // Boundary: this pillar's own header item, and no further.
-      //
-      // Note the trailing hyphen — `[class*="sd-header-item-"]` matches the
-      // item root (`sd-header-item-31e5SExXu5`) but NOT its descendants
-      // (`sd-header-item__title-container-…`), whose names continue with a
-      // double underscore. Without it the substring match fires on the very
-      // first parent and the walk stops one node BELOW the tabindex="0"
-      // container it was looking for — which is how this method spent its
-      // first run confidently reporting that every pillar was unfocusable.
-      const ITEM_ROOT = '[class*="sd-header-item-"]';
-
-      let node: Element | null = element;
-      while (node) {
-        if (tabbable(node)) return true;
-        if (node.matches(ITEM_ROOT)) return false;
-        node = node.parentElement;
+  /** Every row in the flyout that is open right now, by its visible label. */
+  async openFlyoutItems(): Promise<string[]> {
+    const rows = this.page.locator(site.header.flyout).getByRole('menuitem');
+    const labels: string[] = [];
+    for (const row of await rows.all()) {
+      if (await row.isVisible().catch(() => false)) {
+        labels.push((await row.innerText()).trim().replace(/\s+/g, ' '));
       }
-      return false;
-    });
+    }
+    return labels;
   }
 
   /**
-   * Open a pillar's flyout with the keyboard, and report whether it opened.
+   * Open a pillar's flyout with a real pointer click. Returns false if no
+   * flyout appeared.
    *
-   * "Opened" is measured as a rise in the number of VISIBLE links on the
-   * page, which is the only signal this header gives that is not tied to a
-   * hashed class name. The flyout mounts its ~8 category links into the
-   * document when it opens, so the count moves decisively — on the day this
-   * was written, 98 visible links became 106.
+   * The click asserts its own effect and repeats if it had none. The header
+   * is in the served HTML, so the tab passes every actionability check
+   * before the app has hydrated, and a click in that window does nothing —
+   * the group's "a tap before hydration is silently swallowed" rule.
+   * Re-clicking is safe: each attempt first checks whether the flyout is
+   * already showing this pillar's rows.
    */
-  async pillarOpensWithKeyboard(label: string): Promise<boolean> {
-    const heading = await this.pillarHeading(label);
-    if (!heading) return false;
-
-    const focused = await heading.evaluate(element => {
-      let node: Element | null = element;
-      while (node && node.getAttribute('tabindex') !== '0') node = node.parentElement;
-      if (!node) return false;
-      (node as HTMLElement).focus();
-      return document.activeElement === node;
-    });
-    if (!focused) return false;
-
-    const before = await this.visibleLinkCount();
-    for (const key of ['Enter', ' ']) {
-      await this.page.keyboard.press(key);
-      await this.page.waitForTimeout(1200);
-      if (await this.visibleLinkCount() > before) return true;
+  async openPillarWithPointer(label: string, expectFirstItem: string): Promise<boolean> {
+    for (let attempt = 1; attempt <= 4; attempt += 1) {
+      if (await this.flyoutShows(expectFirstItem, 0)) return true;
+      await this.pillarTab(label).click();
+      if (await this.flyoutShows(expectFirstItem, 2500)) {
+        if (attempt > 1) console.warn(`[NAV] "${label}" needed ${attempt} clicks — header not hydrated yet`);
+        return true;
+      }
     }
     return false;
   }
 
   /**
-   * Open a pillar's flyout with a real mouse hover, and report whether it
-   * opened.
+   * Open a pillar's flyout from the KEYBOARD: focus the tab and press Enter,
+   * then Space if Enter did nothing. Returns false if neither opened it.
    *
-   * A real hover, not a dispatched MouseEvent. The group learned that one
-   * the hard way: synthetic events do not drive a React tree the way a real
-   * pointer does, and a suite that concludes a flow is broken from them is
-   * reporting a defect that does not exist.
+   * This is the assertion the old header failed. Three of its eight pillars
+   * could be focused but not opened from the keyboard; the redesign's tabs
+   * can be, and this keeps it that way.
    */
-  async pillarOpensWithMouse(label: string): Promise<boolean> {
-    const heading = await this.pillarHeading(label);
-    if (!heading) return false;
+  async openPillarWithKeyboard(label: string, expectFirstItem: string): Promise<boolean> {
+    const tab = this.pillarTab(label);
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      await tab.focus();
+      for (const key of ['Enter', ' ']) {
+        await this.page.keyboard.press(key);
+        if (await this.flyoutShows(expectFirstItem, 2500)) return true;
+      }
+    }
+    return false;
+  }
 
-    const before = await this.visibleLinkCount();
-    await heading.hover();
-    await this.page.waitForTimeout(1500);
-    return (await this.visibleLinkCount()) > before;
+  /** Close whatever flyout is open, so the next pillar starts clean. */
+  async closeFlyout(): Promise<void> {
+    await this.page.keyboard.press('Escape');
+    await this.page.mouse.move(5, (this.page.viewportSize()?.height ?? 800) - 5);
+  }
+
+  /**
+   * Click a flyout item and report where the customer ended up.
+   *
+   * Same-site items navigate the current tab. The four that point at other
+   * Sanlam sites (Unit trusts, Sanlam Investments, Glacier, Sanlam Private
+   * Wealth) open a NEW TAB, and asserting on the original page would test
+   * the page we were already on — the group rule about target="_blank",
+   * applying here to script-driven navigation. So the new tab is caught and
+   * closed, and its URL is what is reported.
+   */
+  async followItem(item: NavItem): Promise<string> {
+    const row = await firstVisible(
+      this.page,
+      this.page.locator(site.header.flyout).getByRole('menuitem', { name: item.label, exact: true }),
+      5000,
+    );
+    if (!row) throw new Error(`"${item.label}" is not a visible item in the open flyout`);
+
+    if (item.newTab) {
+      const [tab] = await Promise.all([
+        this.page.context().waitForEvent('page', { timeout: 30_000 }),
+        row.click(),
+      ]);
+      const url = tab.url();
+      await tab.close();
+      return url;
+    }
+
+    const before = this.page.url();
+    await row.click();
+    await this.page.waitForURL(url => url.href !== before, { timeout: 20_000, waitUntil: 'commit' });
+    return this.page.url();
+  }
+
+  /** One of the plain buttons at the right of the bar (Claim, Help). */
+  async shortcut(label: string): Promise<Locator | null> {
+    return firstVisible(
+      this.page,
+      this.page.locator('header').getByRole('button', { name: label, exact: true }),
+      5000,
+    );
+  }
+
+  /**
+   * Click a shortcut and report where it landed, or null if it is missing.
+   *
+   * Clicks until the URL moves, for the hydration reason on
+   * openPillarWithPointer(): these buttons are first on the page to look
+   * ready and the likeliest to be clicked before they are wired up.
+   */
+  async followShortcut(label: string): Promise<string | null> {
+    const button = await this.shortcut(label);
+    if (!button) return null;
+    const before = this.page.url();
+    for (let attempt = 1; attempt <= 4; attempt += 1) {
+      await button.click();
+      const moved = await this.page
+        .waitForURL(url => url.href !== before, { timeout: 5000, waitUntil: 'commit' })
+        .then(() => true, () => false);
+      if (moved) {
+        if (attempt > 1) console.warn(`[NAV] "${label}" needed ${attempt} clicks — header not hydrated yet`);
+        return this.page.url();
+      }
+    }
+    throw new Error(`clicking "${label}" four times never left ${before}`);
+  }
+
+  /**
+   * True once the open flyout shows this item, waiting up to `timeout`.
+   *
+   * Use this, not a single openFlyoutItems() snapshot, to decide whether an
+   * item is MISSING. The flyout fills its columns over a few hundred ms, and
+   * a snapshot taken as the first column appears reported Plan's third
+   * column (Credit score, Financial advice, Tools and calculators) as gone
+   * on 29 November 2026 while the same run clicked all three successfully.
+   * "Never believe a zero you did not wait for."
+   */
+  async flyoutShows(itemLabel: string, timeout: number): Promise<boolean> {
+    const row = this.page
+      .locator(site.header.flyout)
+      .getByRole('menuitem', { name: itemLabel, exact: true });
+    return (await firstVisible(this.page, row, timeout)) !== null;
   }
 
   // ---------------------------------------------------------------- mobile
 
   /**
-   * The mobile menu button — which is not a button.
-   *
-   * It is a `<label for="menu-toggle">` wrapping an icon, bound to a hidden
-   * `<input type="checkbox" id="menu-toggle">`: the CSS checkbox-hack menu.
-   * So there is nothing to find by role, and the hashed class prefix is the
-   * only stable handle. See openMobileMenu() for the consequence.
+   * The hamburger. Since the redesign it is a real `<button>` with an
+   * aria-label — the old one was a `<label>` over a display:none checkbox
+   * that no key could reach.
    */
   get mobileMenuToggle(): Locator {
     return this.page.locator(site.header.mobileMenuToggle);
   }
 
-  /** The drawer the toggle opens — a separate tree from the desktop bar. */
+  /** The drawer the toggle opens: `role="dialog"` labelled "Drawer". */
   get mobileDrawer(): Locator {
     return this.page.locator(site.header.mobileNav);
   }
 
   /**
-   * Tap the hamburger. Returns the drawer, once it is actually on screen.
+   * Tap the hamburger and return the drawer once it is actually on screen.
    *
-   * firstInViewport, not firstVisible: the drawer is translated off-screen
-   * when closed rather than unmounted, so it reports as visible whether it
-   * is open or shut and firstVisible would hand back a closed drawer without
-   * complaint.
+   * firstInViewport, not firstVisible — an off-canvas drawer can report
+   * visible while it is translated out of view. And the tap repeats until
+   * it has an effect, for the hydration reason given on
+   * openPillarWithPointer().
    */
   async openMobileMenu(): Promise<Locator> {
     const toggle = await firstVisible(this.page, this.mobileMenuToggle, 10_000);
     if (!toggle) throw new Error('the mobile menu toggle is not visible at this breakpoint');
 
-    /**
-     * Tap, then CHECK, and tap again if nothing happened.
-     *
-     * The first tap is routinely swallowed. The header ships in the served
-     * HTML, so the hamburger is present and passes every actionability check
-     * Playwright makes long before the app has hydrated — and a tap that
-     * lands in that window does nothing at all. No error, no warning: the
-     * checkbox behind the label simply does not flip, and the drawer stays
-     * where it is.
-     *
-     * That is the group's oldest rule wearing a different hat. Vodacom's
-     * suite believed a card count it had not waited for; this would believe
-     * a tap it had not waited for. The failure mode is the same and so is
-     * the tell: it passes locally, where hydration wins the race on a warm
-     * cache, and fails from a CI runner.
-     *
-     * Waiting on a load state does not fix it — these pages pull in enough
-     * third-party tracking that 'load' may never settle on a runner — and a
-     * fixed sleep is just a slower guess. So the tap asserts its own effect
-     * and repeats if it had none. Re-tapping is safe: each attempt confirms
-     * the drawer is still off-screen before tapping again, so a tap that did
-     * work is never undone by the next one.
-     */
     const ATTEMPTS = 4;
     for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
-      await toggle.click();
+      const already = await firstInViewport(this.page, this.mobileDrawer, 0);
+      if (already) return already;
 
+      await toggle.click();
       const drawer = await firstInViewport(this.page, this.mobileDrawer, 3000);
       if (drawer) {
-        if (attempt > 1) {
-          console.warn(`[NAV] the hamburger needed ${attempt} taps — the header was not hydrated yet`);
-        }
+        if (attempt > 1) console.warn(`[NAV] the hamburger needed ${attempt} taps — header not hydrated yet`);
         return drawer;
       }
     }
-
-    throw new Error(
-      `the mobile drawer did not come on screen after ${ATTEMPTS} taps of the hamburger`,
-    );
+    throw new Error(`the mobile drawer did not come on screen after ${ATTEMPTS} taps of the hamburger`);
   }
 
   /**
-   * A product pillar's row in the open mobile drawer, or null if it is not
-   * on screen.
+   * Open the drawer from the KEYBOARD: focus the hamburger and press Enter.
+   * Returns the drawer, or null if it never came on screen.
    *
-   * Scoped to the drawer and resolved by position, because the drawer holds
-   * several copies of each label — the top-level list plus every sub-panel
-   * that mentions it — stacked off to the side. Matching by text alone finds
-   * a copy the customer cannot see.
+   * The old header's hamburger failed exactly this; the redesign's passes.
+   * Kept as a regression guard rather than a quarantined defect.
    */
-  async drawerPillar(label: string): Promise<Locator | null> {
-    const rows = this.mobileDrawer.getByText(label, { exact: true });
-    return firstInViewport(this.page, rows, 10_000);
-  }
-
-  /**
-   * True when a keyboard user can operate the mobile menu at all.
-   *
-   * The label is inert on its own; what matters is the checkbox it is bound
-   * to. An `<input>` with `display: none` is removed from the accessibility
-   * tree and from the tab order entirely, so if that is how the menu is
-   * built there is no key a customer can press to open it.
-   *
-   * The `for` attribute is resolved by hand rather than with
-   * `document.getElementById`, because this page ships DUPLICATE IDs — there
-   * are two elements with `id="menu-toggle"` — and getElementById silently
-   * returns the first. Which one the label is really bound to is the whole
-   * question, so we look at what the label points at and check every element
-   * carrying that id.
-   */
-  async mobileMenuIsKeyboardOperable(): Promise<boolean> {
+  async openMobileMenuWithKeyboard(): Promise<Locator | null> {
     const toggle = await firstVisible(this.page, this.mobileMenuToggle, 10_000);
-    if (!toggle) return false;
-
-    return toggle.evaluate(label => {
-      const id = label.getAttribute('for');
-      const inputs: Element[] = id
-        ? [...document.querySelectorAll(`input[id="${CSS.escape(id)}"]`)]
-        : [...label.querySelectorAll('input')];
-      if (inputs.length === 0) return false;
-
-      // Operable if ANY input bound to this label is actually tabbable.
-      return inputs.some(input => {
-        const style = getComputedStyle(input);
-        if (style.display === 'none' || style.visibility === 'hidden') return false;
-        if ((input as HTMLInputElement).disabled) return false;
-        const index = input.getAttribute('tabindex');
-        return index === null || Number(index) >= 0;
-      });
-    });
+    if (!toggle) return null;
+    for (let attempt = 1; attempt <= 4; attempt += 1) {
+      await toggle.focus();
+      await this.page.keyboard.press('Enter');
+      const drawer = await firstInViewport(this.page, this.mobileDrawer, 3000);
+      if (drawer) return drawer;
+    }
+    return null;
   }
 
-  /**
-   * Element ids used more than once on the page.
-   *
-   * Not a nicety. `label[for]` and every `document.getElementById` in the
-   * page's own code resolve to the FIRST match, so a duplicated id on a
-   * control means the label may be wired to a different element than the one
-   * the author meant. This header duplicates both `menu-toggle` and
-   * `right-drawer-toggle`, which is exactly where it matters most.
-   */
-  async duplicateElementIds(): Promise<string[]> {
-    return this.page.evaluate(() => {
-      const seen = new Map<string, number>();
-      for (const element of document.querySelectorAll('[id]')) {
-        const id = element.id;
-        if (id) seen.set(id, (seen.get(id) ?? 0) + 1);
-      }
-      return [...seen.entries()].filter(([, n]) => n > 1).map(([id, n]) => `${id} (×${n})`);
-    });
-  }
-
-  /** Links a customer can actually see right now — the flyout-open signal. */
-  private visibleLinkCount(): Promise<number> {
-    return this.page.evaluate(
-      () => [...document.querySelectorAll('a[href]')]
-        .filter(a => a.getBoundingClientRect().height > 0).length,
-    );
+  /** A row in the open drawer, or null if it is not on screen. */
+  async drawerPillar(label: string): Promise<Locator | null> {
+    const rows = this.mobileDrawer.getByRole('menuitem', { name: label, exact: true });
+    return firstInViewport(this.page, rows, 10_000);
   }
 }
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** True when a landed URL is the item's destination, ignoring query and hash. */
+export function landedOn(url: string, destination: string, base: string): boolean {
+  const want = new URL(destination, base);
+  const got = new URL(url);
+  const trim = (p: string) => p.replace(/\/+$/, '') || '/';
+  return got.host === want.host && trim(got.pathname) === trim(want.pathname);
 }
